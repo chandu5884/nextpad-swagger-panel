@@ -2,28 +2,48 @@
 
 ## Network
 
-The plugin itself makes **no network connections**. Swagger UI and js-yaml are bundled
-in `resources/` and loaded from disk; nothing is fetched from a CDN. The online spec
-validator badge is disabled (`validatorUrl: null`).
+The plugin has no servers of its own: no telemetry, update checks or CDN. Swagger UI and
+js-yaml are bundled in `resources/` and loaded from disk. Swagger UI's online validator is
+disabled (`validatorUrl: null`).
 
-Network traffic happens only when the user asks for it, from the spec they opened:
+It connects only to addresses found in the spec that is open:
 
-- **"Try it out" / "Execute"** in Swagger UI sends the HTTP request the user built to the
-  server listed in the spec's `servers` / `host` field.
-- **External `$ref`s** (a `$ref` pointing at an `http(s)://` URL) are fetched by Swagger UI
-  from that URL to resolve the spec.
-- **Links** in the spec (for example `externalDocs`) open in the default browser, not in the panel.
+| What | When | How |
+|---|---|---|
+| "Try it out" / "Execute" requests | When the user presses the button | Sent by the plugin (`NSURLSession`) |
+| External `$ref`s to `http(s)://` addresses | When the spec is shown or the endpoint is opened | Sent by the plugin (`NSURLSession`), GET |
+| Images in descriptions | When the spec is shown | Loaded by the web view |
+| Links, such as `externalDocs` | When the user clicks one | Opened in the default browser (`http`, `https` and `mailto` only) |
+
+Since 1.1.0, requests are sent by the plugin instead of by the web page, because the page is
+subject to CORS and most APIs don't allow it. For these requests:
+
+- only `http` and `https` addresses are accepted, also after a redirect;
+- macOS App Transport Security applies, as Nextpad++ configures it: plain `http` only works for this Mac;
+- cookies, cache and credentials are neither stored nor taken from the system;
+- headers that could carry credentials are removed when a server redirects to another site;
+- certificates are checked by macOS as usual.
+
+## Files
+
+- **Reads:** the text of the current document, and the files it refers to with a relative `$ref`.
+  Those must be `.yaml`, `.yml` or `.json`, at most 10 MB, and inside the spec's Git repository or,
+  outside a repository, the spec's folder. Symbolic links are resolved before this check.
+- **Writes:** only a response that the user saves with "Download", where they choose.
+- **Uploads:** only files that the user picks in a file field of "Try it out".
 
 ## Storage
 
-Nothing is stored. The plugin keeps no settings or config files and saves no credentials.
-Values typed into Swagger UI (such as API keys under "Authorize") exist only in the panel's
-memory and are gone when Nextpad++ quits.
+Nothing is stored. The plugin keeps no settings. Values typed into Swagger UI (such as API
+keys under "Authorize") exist only in memory, separately for each document, and are dropped when
+its tab is closed or Nextpad++ quits. The web view uses a non-persistent data store.
 
 ## Execution
 
-No external programs are run. The plugin reads the current document's text from the
-editor and passes it to Swagger UI in a WKWebView (loaded from `resources/index.html`).
+No external programs are run. A spec is untrusted input: Swagger UI sanitizes descriptions, and
+the page's Content Security Policy blocks inline scripts and any direct connection from the page.
+The page can ask the plugin for three things only: send a request, read a referenced file, and
+move the editor's caret to a line.
 
 ## Reporting
 

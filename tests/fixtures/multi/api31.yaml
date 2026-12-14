@@ -1,0 +1,13 @@
+openapi: 3.1.0
+info: { title: Multi31, version: "1" }
+paths:
+  /users:
+    $ref: ./paths/users.yaml
+  /secret:
+    get:
+      responses:
+        "200":
+          description: Outside
+          content:
+            application/json:
+              schema: { $ref: '../outside.yaml' }

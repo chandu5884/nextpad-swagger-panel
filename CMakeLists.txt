@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(NppSwaggerPanel VERSION 1.0.0 LANGUAGES CXX OBJCXX)
+project(NppSwaggerPanel VERSION 1.1.0 LANGUAGES CXX OBJCXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_OBJCXX_STANDARD 17)
@@ -15,6 +15,10 @@ endif()
 set(NPP_MACOS_DIR      "${CMAKE_SOURCE_DIR}/../../notepad-plus-plus-macos")
 set(NPP_PLUGIN_INCLUDE "${NPP_MACOS_DIR}/src")
 set(SCINTILLA_INCLUDE  "${NPP_MACOS_DIR}/scintilla/include")
+if(NOT EXISTS "${NPP_PLUGIN_INCLUDE}/NppPluginInterfaceMac.h")
+    set(NPP_PLUGIN_INCLUDE "${CMAKE_SOURCE_DIR}/include")
+    set(SCINTILLA_INCLUDE  "${CMAKE_SOURCE_DIR}/include")
+endif()
 
 add_library(NppSwaggerPanel SHARED src/NppSwaggerPanel.mm)
 target_include_directories(NppSwaggerPanel PRIVATE ${NPP_PLUGIN_INCLUDE} ${SCINTILLA_INCLUDE})
@@ -29,8 +33,6 @@ target_compile_definitions(NppSwaggerPanel PRIVATE SWAGGER_PANEL_VERSION_STR="${
 # Install (real plugins dir): dylib + the bundled Swagger UI resources.
 set(PLUGIN_INSTALL_DIR "$ENV{HOME}/Library/Application Support/Nextpad++/plugins/NppSwaggerPanel")
 install(TARGETS NppSwaggerPanel DESTINATION "${PLUGIN_INSTALL_DIR}")
-install(FILES "${CMAKE_SOURCE_DIR}/resources/index.html"
-              "${CMAKE_SOURCE_DIR}/resources/swagger-ui-bundle.js"
-              "${CMAKE_SOURCE_DIR}/resources/swagger-ui.css"
-              "${CMAKE_SOURCE_DIR}/resources/js-yaml.min.js"
-        DESTINATION "${PLUGIN_INSTALL_DIR}/resources")
+install(DIRECTORY "${CMAKE_SOURCE_DIR}/resources/"
+        DESTINATION "${PLUGIN_INSTALL_DIR}/resources"
+        PATTERN ".DS_Store" EXCLUDE)

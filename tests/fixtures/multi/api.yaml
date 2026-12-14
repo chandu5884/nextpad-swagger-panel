@@ -1,0 +1,13 @@
+openapi: 3.0.3
+info: { title: Multi, version: "1" }
+paths:
+  /users:
+    $ref: ./paths/users.yaml
+  /secret:
+    get:
+      responses:
+        "200":
+          description: Outside
+          content:
+            application/json:
+              schema: { $ref: '../outside.yaml' }
